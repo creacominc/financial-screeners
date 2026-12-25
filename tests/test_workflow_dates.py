@@ -106,3 +106,45 @@ def test_unsupported_market():
     from datetime import date
     with pytest.raises(ValueError, match='Unsupported market'):
         next_trading_day(date(2026, 10, 22), 'UNKNOWN')
+
+
+@pytest.mark.parametrize('module_name,arguments', [
+    ('gilt_analyser.cli', ['input.csv']),
+    ('us_treasury_analyser.cli', []),
+    ('gilt_analyser.hl_scraper', ['output.csv']),
+    ('us_treasury_analyser.wsj_fetcher', ['output.csv', '--as-of', '2026-10-15']),
+])
+@pytest.mark.parametrize('override', [False, True])
+def test_gilt_treasury_cli_screening_defaults(module_name, arguments, override, monkeypatch):
+    import argparse
+    import importlib
+    from decimal import Decimal
+    module = importlib.import_module(module_name)
+    analyser = module_name.endswith('.cli')
+    extra = (['--investment', '6000'] if analyser else ['--months', '36']) if override else []
+    if override and module_name == 'us_treasury_analyser.cli':
+        extra += ['--months', '36']
+    monkeypatch.setattr(sys, 'argv', ['command', *arguments, *extra])
+    original = argparse.ArgumentParser.parse_args
+    class Parsed(Exception):
+        pass
+    def capture(parser, *args, **kwargs):
+        parsed = original(parser, *args, **kwargs)
+        if analyser:
+            assert parsed.investment == Decimal('6000' if override else '4000')
+        if hasattr(parsed, 'months'):
+            assert parsed.months == (36 if override else 60)
+        raise Parsed
+    monkeypatch.setattr(argparse.ArgumentParser, 'parse_args', capture)
+    with pytest.raises(Parsed):
+        module.main()
+
+
+@pytest.mark.parametrize('workflow', ['run-gilt-analysis.yml', 'run-us-treasury-analysis.yml'])
+def test_gilt_treasury_workflow_screening_defaults(workflow):
+    content = (Path('.github/workflows') / workflow).read_text()
+    assert 'default: "4000"' in content
+    assert 'default: "60"' in content
+    assert "inputs.investment || '4000'" in content
+    assert "inputs.months || '60'" in content
+    assert '--months "$MONTHS"' in content

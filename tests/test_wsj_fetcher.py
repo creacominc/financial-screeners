@@ -108,12 +108,13 @@ def test_terms_and_source_metadata_preserved_without_inventing_cusips(tables):
     assert securities[1].security_type == "note_or_bond"
 
 
-def test_twenty_four_month_window_boundaries(tables):
+@pytest.mark.parametrize("months,year", [(24, 2028), (60, 2031)])
+def test_maturity_window_boundaries(tables, months, year):
     base = tables["BILLS"]["instruments"][0]
     tables["BILLS"]["instruments"] = [dict(base, maturityDate=value) for value in (
-        "10/15/2026", "10/16/2026", "10/15/2028", "10/16/2028")]
-    securities = wsj_fetcher.parse_treasuries(tables, date(2026, 10, 15))
-    assert [s.maturity_date for s in securities if s.security_type == "bill"] == [date(2026, 10, 16), date(2028, 10, 15)]
+        "10/15/2026", "10/16/2026", f"10/15/{year}", f"10/16/{year}")]
+    securities = wsj_fetcher.parse_treasuries(tables, date(2026, 10, 15), months=months)
+    assert [s.maturity_date for s in securities if s.security_type == "bill"] == [date(2026, 10, 16), date(year, 10, 15)]
 
 
 def test_calendar_month_window_clamps_leap_and_nonleap_year():
@@ -193,7 +194,7 @@ def test_fetch_reads_public_page_with_tls_and_saves_snapshot(tables, monkeypatch
 def test_one_command_fetch_to_csv_excel_and_input_snapshot(tables, monkeypatch, tmp_path):
     securities = wsj_fetcher.parse_treasuries(tables, date(2026, 10, 15))
     def fetch(settlement, months, max_age, snapshot):
-        assert settlement == date(2026, 10, 15) and months == 24 and max_age == 7
+        assert settlement == date(2026, 10, 15) and months == 60 and max_age == 7
         snapshot.parent.mkdir(parents=True, exist_ok=True)
         snapshot.write_text(json.dumps(tables))
         return securities

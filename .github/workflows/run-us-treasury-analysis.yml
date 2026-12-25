@@ -18,7 +18,7 @@ on:
       investment:
         description: Investment budget in USD per Treasury
         required: true
-        default: "5000"
+        default: "4000"
         type: string
       fee:
         description: Dealing fee in USD
@@ -46,7 +46,7 @@ on:
       months:
         description: Maturity window in calendar months for fetched quotes
         required: true
-        default: "24"
+        default: "60"
         type: string
 
 permissions:
@@ -103,11 +103,11 @@ jobs:
           PY
       - name: Generate US Treasury reports
         env:
-          INVESTMENT: ${{ inputs.investment || '5000' }}
+          INVESTMENT: ${{ inputs.investment || '4000' }}
           FEE: ${{ inputs.fee || '0' }}
           SETTLEMENT_DATE: ${{ env.COMPARISON_DATE }}
           PRICE_SOURCE: ${{ inputs.price_source || 'Fetch current WSJ indicative quotes' }}
-          MONTHS: ${{ inputs.months || '24' }}
+          MONTHS: ${{ inputs.months || '60' }}
         run: |
           if [ "$PRICE_SOURCE" = "Use repository CSV" ]; then
             us-treasury-analyser reports/us_treasuries_input.csv \

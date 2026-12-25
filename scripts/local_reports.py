@@ -1,4 +1,7 @@
 """Run the four existing screeners and collect only successful current CSVs."""
+import argparse
+from decimal import Decimal
+from gilt_analyser.cli import decimal_argument
 import os
 from pathlib import Path
 import shutil
@@ -28,7 +31,7 @@ def run_command(arguments, log, env):
         raise RuntimeError(f'{arguments[0]} failed (exit {code}). Log: {log}')
 
 
-def generate(run, today, env):
+def generate(run, today, env, *, investment=Decimal("4000"), months=60):
     """Use existing CLI contracts without changing financial policy."""
     uk = next_trading_day(today, 'UK').isoformat()
     us = next_trading_day(today, 'US').isoformat()
@@ -46,10 +49,10 @@ def generate(run, today, env):
     print(f'Gilt model settlement: {uk}; US bond model settlement: {us}; FTSE as-of: {as_of}.', flush=True)
     print('Settlement defaults are next market trading dates, not broker-confirmed dates.', flush=True)
     commands = [
-        ['gilt-fetch-hl', input_csv, '--as-of', uk, '--months', '24'],
-        ['gilt-analyser', input_csv, '--investment', '5000', '--fee', '11.95',
+        ['gilt-fetch-hl', input_csv, '--as-of', uk, '--months', str(months)],
+        ['gilt-analyser', input_csv, '--investment', str(investment), '--fee', '11.95',
          '--settlement-date', uk, '--output', gilt],
-        ['us-treasury-analyser', '--fetch-wsj', '--months', '24', '--investment', '5000',
+        ['us-treasury-analyser', '--fetch-wsj', '--months', str(months), '--investment', str(investment),
          '--fee', '0', '--settlement-date', us, '--skip-unaffordable', '--output', treasury],
         ['us-corporate-fetch-public', '--settlement-date', us, '--investment', '5000',
          '--fee', '0', '--months', '24', '--minimum-sp', 'A-', '--output', corporate],
@@ -76,6 +79,16 @@ def generate(run, today, env):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Run all four screeners locally")
+    parser.add_argument('--investment', type=decimal_argument, default=Decimal('4000'),
+                        help='budget per gilt in GBP and per Treasury in USD (default: 4000)')
+    parser.add_argument('--months', type=int, default=60,
+                        help='gilt and Treasury fetch window in calendar months (default: 60)')
+    args = parser.parse_args()
+    if not args.investment.is_finite() or args.investment <= Decimal('11.95'):
+        parser.error('--investment must be finite and greater than the GBP 11.95 gilt fee')
+    if args.months < 1:
+        parser.error('--months must be positive')
     env = os.environ.copy()
     if sys.platform == 'darwin' and not env.get('SSL_CERT_FILE') and Path('/etc/ssl/cert.pem').is_file():
         env['SSL_CERT_FILE'] = '/etc/ssl/cert.pem'
@@ -86,7 +99,7 @@ def main():
     run = Path(tempfile.mkdtemp(prefix=now.strftime('%Y-%m-%d_%H%M%S-'), dir=base))
     print(f'Run files: {run}', flush=True)
     try:
-        folder = generate(run, now.date(), env)
+        folder = generate(run, now.date(), env, investment=args.investment, months=args.months)
     except (OSError, RuntimeError) as error:
         print(f'\nFAILED: {error}\nPartial results: {run}\nNo completed CSV folder opened.', file=sys.stderr)
         return 1

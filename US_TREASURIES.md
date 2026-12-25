@@ -12,7 +12,10 @@ us-treasury-analyser --investment 5000 --fee 0 \
   --settlement-date 2026-10-15 --output reports/us-treasury-comparison-2026-10-15
 ```
 
-With no input CSV, the command fetches the latest public [WSJ Treasury quote tables](https://www.wsj.com/market-data/bonds/treasuries) and analyses bills and fixed-coupon notes/bonds maturing strictly after settlement and within the next **24 calendar months**, inclusive of the end date. `--fetch-wsj` makes that choice explicit. `--months 12` changes the window.
+With no input CSV, the command fetches the latest public [WSJ Treasury quote tables](https://www.wsj.com/market-data/bonds/treasuries) and analyses bills and fixed-coupon notes/bonds maturing strictly after settlement and within the next **60 calendar months (five years)**, inclusive of the end date. `--fetch-wsj` makes that choice explicit. `--months 12` changes the window.
+
+The default budget is USD 4,000; `--investment` overrides it. The maturity
+window applies to fetched quotes; supplied CSVs are analysed as provided.
 
 The budget and fee are USD amounts **per security comparison**, not a single portfolio allocation. The example settlement date is an assumption; supply the actual intended settlement date. Output files are:
 
@@ -72,7 +75,7 @@ Optional fields: `minimum_nominal` and `nominal_increment` default to $1,000; `m
 
 ```bash
 us-treasury-fetch-wsj reports/us_treasuries_input.csv \
-  --as-of 2026-10-15 --months 24
+  --as-of 2026-10-15 --months 60
 ```
 
 This creates normalized input and a `.source.json` snapshot. Use the same settlement date when analysing that input.
@@ -81,7 +84,7 @@ This creates normalized input and a `.source.json` snapshot. Use the same settle
 
 1. In the repository's **Actions** tab, choose **Run US Treasury comparison**.
 2. Select **Run workflow**. Enter the USD investment budget, fee and actual intended settlement date.
-3. Leave **Price data source** on **Fetch current WSJ indicative quotes**, and **Maturity window** at `24` for the same range as the UK analyser.
+3. Leave **Price data source** on **Fetch current WSJ indicative quotes**, and **Maturity window** at `60` for the same range as the UK analyser.
 4. Wait for the green tick, then open the run's **Summary** page.
 5. Under **Artifacts**, download `us-treasury-comparison-YYYY-MM-DD`. Extract the ZIP and open `us-treasury-comparison-YYYY-MM-DD.xlsx` or `.csv`.
 
@@ -101,8 +104,8 @@ these historical returns are not annualised yields or forecasts.
 
 Relevant changes pushed to `main` automatically run the bond comparison, including
 tests, current public quotes, reports and the Actions summary. Automatic runs use
-a 5,000 budget per security (GBP gilts / USD Treasuries), fees of GBP 11.95 / USD 0,
-and a 24-month fetch window. The default calculation date is the next market trading date after today in
+a 4,000 budget per security (GBP gilts / USD Treasuries), fees of GBP 11.95 / USD 0,
+and a 60-month fetch window. The default calculation date is the next market trading date after today in
 Europe/London, skipping weekends and market holidays (England/Wales for gilts;
 US federal and NYSE holidays for USD bonds). This is a model assumption,
 not a broker-confirmed settlement date. Explicit dates are preserved. Use **Run workflow** to choose actual

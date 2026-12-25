@@ -34,3 +34,9 @@ def test_missing_buy_price_is_rejected() -> None:
     html = '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"investmentDetails":{"isin":"GB00AAA00001","buy":{"currency":"GBP","value":0}}}}}</script>'
     with pytest.raises(ValueError, match="no usable buy price"):
         parse_buy_price(html, "GB00AAA00001")
+
+
+def test_default_window_includes_five_year_gilts_and_can_be_overridden():
+    rows = parse_listings(LIST_HTML, date(2026, 7, 22))
+    assert [row.isin for row in rows] == ['GB00AAA00001', 'GB00BBB00002', 'GB00FAR00000']
+    assert len(parse_listings(LIST_HTML, date(2026, 7, 22), months=12)) == 2

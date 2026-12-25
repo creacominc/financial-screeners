@@ -18,7 +18,12 @@ on:
       investment:
         description: Investment amount in GBP (per gilt)
         required: true
-        default: "5000"
+        default: "4000"
+        type: string
+      months:
+        description: Maturity window in calendar months for fetched quotes
+        required: true
+        default: "60"
         type: string
       fee:
         description: HL dealing fee in GBP
@@ -106,12 +111,14 @@ jobs:
 
       - name: Fetch current HL prices
         if: github.event_name == 'push' || inputs.price_source == 'Fetch current HL buy prices'
-        run: gilt-fetch-hl reports/hl-current-gilts.csv --as-of "${{ env.COMPARISON_DATE }}" --months 24
+        env:
+          MONTHS: ${{ inputs.months || '60' }}
+        run: gilt-fetch-hl reports/hl-current-gilts.csv --as-of "${{ env.COMPARISON_DATE }}" --months "$MONTHS"
 
       - name: Generate reports
         env:
           INPUT_CSV: ${{ (github.event_name == 'push' || inputs.price_source == 'Fetch current HL buy prices') && 'reports/hl-current-gilts.csv' || inputs.input_csv }}
-          INVESTMENT: ${{ inputs.investment || '5000' }}
+          INVESTMENT: ${{ inputs.investment || '4000' }}
           FEE: ${{ inputs.fee || '11.95' }}
           SETTLEMENT_DATE: ${{ env.COMPARISON_DATE }}
         run: |

@@ -1,5 +1,6 @@
 """Verify collection never presents stale or partial runs as four current CSVs."""
 from datetime import date
+from decimal import Decimal
 import importlib.util
 from pathlib import Path
 
@@ -67,3 +68,21 @@ def test_missing_csv_does_not_publish_results(workspace, monkeypatch):
     with pytest.raises(RuntimeError, match='Expected report missing'):
         local.generate(workspace, date(2026, 10, 23), {})
     assert not (workspace / 'csv').exists()
+
+
+@pytest.mark.parametrize('options,investment,months', [({}, '4000', '60'),
+    ({'investment': Decimal('6000'), 'months': 36}, '6000', '36')])
+def test_gilt_treasury_defaults_and_overrides(workspace, monkeypatch, options, investment, months):
+    commands = []
+    def execute(command, log, env):
+        commands.append(command)
+        fake_report(command, log, env)
+    monkeypatch.setattr(local, 'run_command', execute)
+    local.generate(workspace, date(2026, 10, 23), {}, **options)
+    for command in commands[:3]:
+        if '--investment' in command:
+            assert command[command.index('--investment') + 1] == investment
+        if '--months' in command:
+            assert command[command.index('--months') + 1] == months
+    assert commands[3][commands[3].index('--investment') + 1] == '5000'
+    assert commands[3][commands[3].index('--months') + 1] == '24'

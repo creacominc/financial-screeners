@@ -94,7 +94,7 @@ def _decimal(value: object, label: str) -> Decimal:
     return result
 
 
-def parse_treasuries(tables: dict, settlement: date, months: int = 24,
+def parse_treasuries(tables: dict, settlement: date, months: int = 60,
                      max_quote_age_days: int = 7, fetched_at_utc: str = "") -> list[Treasury]:
     if months < 1 or max_quote_age_days < 0:
         raise ValueError("months must be positive and max_quote_age_days non-negative")
@@ -148,7 +148,7 @@ def parse_treasuries(tables: dict, settlement: date, months: int = 24,
     return securities
 
 
-def fetch_treasuries(settlement: date, months: int = 24, max_quote_age_days: int = 7,
+def fetch_treasuries(settlement: date, months: int = 60, max_quote_age_days: int = 7,
                      snapshot_path: Path | None = None) -> list[Treasury]:
     ca = Path("/etc/ssl/cert.pem")
     context = ssl.create_default_context(cafile=str(ca) if ca.is_file() else None)
@@ -178,7 +178,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch public indicative WSJ Treasury quotes")
     parser.add_argument("output_csv", type=Path)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="analysis settlement date")
-    parser.add_argument("--months", type=int, default=24)
+    parser.add_argument("--months", type=int, default=60)
     parser.add_argument("--max-quote-age-days", type=int, default=7)
     args = parser.parse_args()
     try:

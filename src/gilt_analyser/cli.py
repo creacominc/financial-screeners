@@ -18,7 +18,7 @@ def decimal_argument(value: str) -> Decimal:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Compare conventional UK gilts held to maturity")
     parser.add_argument("input_csv", type=Path)
-    parser.add_argument("--investment", required=True, type=decimal_argument, help="cash budget per gilt, in GBP")
+    parser.add_argument("--investment", default=Decimal("4000"), type=decimal_argument, help="cash budget per gilt, in GBP (default: 4000)")
     parser.add_argument("--fee", type=decimal_argument, default=Decimal("11.95"), help="HL dealing fee per purchase")
     parser.add_argument("--settlement-date", type=date.fromisoformat, default=default_settlement_date("UK"), help="YYYY-MM-DD (default: next UK trading date)")
     parser.add_argument("--output", type=Path, default=None, help="output filename prefix")

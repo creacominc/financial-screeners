@@ -24,7 +24,7 @@ The software is provided "as is" and "as available", without warranties of any k
 
 Money and rate calculations use Python `Decimal`. Excel cells are converted to numeric values only when the already-calculated results are written.
 
-A separate [US Treasury analyser](US_TREASURIES.md) fetches public indicative WSJ quotes for Treasury bills and fixed-rate notes/bonds in the next 24 months, or accepts supplied broker offer prices. It writes `us-treasury-comparison-YYYY-MM-DD.csv` and Excel using the same ranking approach, with its own command, input format and GitHub workflow.
+A separate [US Treasury analyser](US_TREASURIES.md) fetches public indicative WSJ quotes for Treasury bills and fixed-rate notes/bonds in the next 60 months, or accepts supplied broker offer prices. It writes `us-treasury-comparison-YYYY-MM-DD.csv` and Excel using the same ranking approach, with its own command, input format and GitHub workflow.
 
 ## Setup
 
@@ -38,6 +38,16 @@ python -m pip install -e ".[dev]"
 pytest
 ```
 
+For standalone fetch commands on macOS, if Python reports
+`CERTIFICATE_VERIFY_FAILED`, use the system CA bundle in the current Terminal:
+
+```bash
+export SSL_CERT_FILE=/etc/ssl/cert.pem
+```
+
+The local report runner sets this automatically when no `SSL_CERT_FILE` is set.
+HTTPS certificate verification remains enabled.
+
 On Windows PowerShell, activate with `.venv\\Scripts\\Activate.ps1`.
 
 ## Run all four screeners locally on macOS
@@ -48,6 +58,13 @@ is not needed:
 ```bash
 make reports
 ```
+
+Gilt and Treasury defaults are 4,000 per security (GBP and USD respectively)
+and a 60-calendar-month maturity window. Override them with
+`make reports ARGS="--investment 6000 --months 36"`. These options apply to
+gilts and Treasuries; corporate-bond and FTSE settings retain their own defaults.
+The standalone analysers also default to 4,000; fetching defaults to 60 months.
+Supplied CSVs are analysed as provided; the maturity window applies to fetching.
 
 This fetches UK gilts (HL), US Treasuries (WSJ), US corporate bonds (Public),
 and FTSE equities (HL, without LSE). On success, Finder opens a new folder
@@ -63,9 +80,9 @@ remains enabled. The first FTSE refresh can take several minutes. Later runs
 reuse the existing daily/seven-day HL cache policy in `reports/hl-cache-local`.
 Successful runs save FTSE rank history for comparison on the next run.
 
-Defaults match the automatic workflows: 5,000 GBP per gilt with an 11.95 GBP
-fee, 5,000 USD per Treasury/corporate bond with zero configured fee, and a
-24-month bond maturity window. Corporate research uses an S&P floor of A- and
+Defaults match the automatic workflows: 4,000 GBP per gilt with an 11.95 GBP
+fee, 4,000 USD per Treasury with zero configured fee, and a 60-month maturity
+window. Corporate bonds retain a 5,000 USD budget and 24-month window. Corporate research uses an S&P floor of A- and
 remains REVIEW-only, not an executable offer. Bond filenames use the next UK/US
 market trading date (a model assumption, not broker confirmation); FTSE filenames
 use today's London date. Currencies and reports remain separate.
@@ -108,7 +125,7 @@ The repository includes a manually triggered workflow, so no local computer is r
 
 1. Open the repository's **Actions** tab and select **Run gilt comparison**.
 2. Choose **Run workflow**, enter the investment amount, HL fee, and settlement date. Leave **Price data source** set to **Fetch current HL buy prices**.
-3. Start the workflow. It downloads conventional gilts maturing after the settlement date and within the next 24 calendar months, then uses the displayed HL **Buy** prices.
+3. Start the workflow. It downloads conventional gilts maturing after the settlement date and within the next 60 calendar months, then uses the displayed HL **Buy** prices.
 4. Stay on **Actions → Run gilt comparison**. Your new run appears in the list of workflow runs; refresh the page if it has not appeared yet. Identify it by its start time and wait for a green tick, which means it succeeded.
 5. Click or tap that run's title to open its **Summary** page. If you are viewing the **analyse** job's logs instead, select **Summary** to return to the run overview.
 6. Scroll down to **Artifacts** and click or tap `gilt-comparison-YYYY-MM-DD` (where the date is your settlement date) to download the ZIP. You must be signed into GitHub with access to this repository.
@@ -121,7 +138,7 @@ The run page Summary shows up to 50 ranked gilt selections, followed by quote an
 ## Fetch HL prices locally
 
 ```bash
-gilt-fetch-hl reports/hl-current-gilts.csv --as-of 2026-07-22 --months 24
+gilt-fetch-hl reports/hl-current-gilts.csv --as-of 2026-07-22 --months 60
 ```
 
 The fetcher reads the ISIN, HL short code (such as `TS27` or `T27A`), coupon, and maturity from HL's public conventional-gilt list. Because the list's single `Price` is not the executable offer, it visits each qualifying factsheet and records the displayed `Buy` value. Both report formats include the HL code near the front. Prices are delayed and indicative, so an actual dealing quote can differ. The command fails rather than using the midpoint when a factsheet has no usable buy price. Public-site layout changes or temporary blocking can also cause a run to fail; the manual CSV source remains available as a fallback.
@@ -150,8 +167,8 @@ these historical returns are not annualised yields or forecasts.
 
 Relevant changes pushed to `main` automatically run the bond comparison, including
 tests, current public quotes, reports and the Actions summary. Automatic runs use
-a 5,000 budget per security (GBP gilts / USD Treasuries), fees of GBP 11.95 / USD 0,
-and a 24-month fetch window. The default calculation date is the next market trading date after today in
+a 4,000 budget per security (GBP gilts / USD Treasuries), fees of GBP 11.95 / USD 0,
+and a 60-month fetch window. The default calculation date is the next market trading date after today in
 Europe/London, skipping weekends and market holidays (England/Wales for gilts;
 US federal and NYSE holidays for USD bonds). This is a model assumption,
 not a broker-confirmed settlement date. Explicit dates are preserved. Use **Run workflow** to choose actual

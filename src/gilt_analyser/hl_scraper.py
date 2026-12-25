@@ -63,7 +63,7 @@ def _add_months(value: date, months: int) -> date:
     return date(year, month, day)
 
 
-def parse_listings(html: str, as_of: date, months: int = 24) -> list[HLListing]:
+def parse_listings(html: str, as_of: date, months: int = 60) -> list[HLListing]:
     parser = _GiltTableParser()
     parser.feed(html)
     cutoff = _add_months(as_of, months)
@@ -108,7 +108,7 @@ def _fetch(url: str) -> str:
         return response.read().decode("utf-8")
 
 
-def fetch_hl_gilts(as_of: date, months: int = 24, pause_seconds: float = 0.25) -> list[dict[str, str]]:
+def fetch_hl_gilts(as_of: date, months: int = 60, pause_seconds: float = 0.25) -> list[dict[str, str]]:
     rows = []
     for listing in parse_listings(_fetch(HL_GILTS_URL), as_of, months):
         rows.append({
@@ -137,7 +137,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch current HL buy prices for conventional gilts")
     parser.add_argument("output_csv", type=Path)
     parser.add_argument("--as-of", type=date.fromisoformat, default=date.today(), help="start of maturity window (YYYY-MM-DD)")
-    parser.add_argument("--months", type=int, default=24, help="maturity window in calendar months (default: 24)")
+    parser.add_argument("--months", type=int, default=60, help="maturity window in calendar months (default: 60)")
     args = parser.parse_args()
     if args.months < 1:
         parser.error("--months must be at least 1")
